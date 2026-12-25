@@ -105,7 +105,7 @@ a{text-decoration:none}
   </div>
 
   <div class="search-box">
-    <input type="text" id="searchInput" placeholder="输入城市名称，如：成都、西安…" autocomplete="off">
+    <input type="text" id="searchInput" placeholder="搜城市、景点、美食，如：成都 / 黄鹤楼 / 热干面…" autocomplete="off">
     <span class="s-icon">🔍</span>
     <div class="suggestions" id="suggestions"><div class="sug-item" data-city="武汉"><span class="name">武汉</span><span class="hint">4景点·4美食</span></div></div>
   </div>
@@ -45405,12 +45405,46 @@ var POPULAR = ["北京","上海","广州","成都","重庆","西安","杭州","�
   input.addEventListener('input', function() {
     var v = this.value.trim();
     if (!v) { sug.classList.remove('show'); return; }
-    var matches = allCities.filter(function(c) { return c.indexOf(v) !== -1 || c.indexOf(v.replace('市','')) !== -1; });
-    if (matches.length === 0) {
-      sug.innerHTML = '<div class="sug-item"><span style="color:#999">未找到城市，换个关键词试试</span></div>';
+    var q = v.replace('市', '');
+    var results = [];
+    var seen = {};
+    for (var i = 0; i < allCities.length; i++) {
+      var c = allCities[i];
+      var d = DB[c];
+      if (c.indexOf(v) !== -1 || c.indexOf(q) !== -1) {
+        results.push({ city: c, type: 'city', label: '' });
+        seen[c] = true;
+        continue;
+      }
+      var matched = false;
+      for (var j = 0; j < d.a.length; j++) {
+        var an = d.a[j][0];
+        if (an.indexOf(v) !== -1 || an.indexOf(q) !== -1) {
+          results.push({ city: c, type: 'scenic', label: an });
+          seen[c] = true;
+          matched = true;
+          break;
+        }
+      }
+      if (matched) continue;
+      for (var k = 0; k < d.f.length; k++) {
+        var fn = d.f[k][0];
+        if (fn.indexOf(v) !== -1 || fn.indexOf(q) !== -1) {
+          results.push({ city: c, type: 'food', label: fn });
+          seen[c] = true;
+          break;
+        }
+      }
+    }
+    if (results.length === 0) {
+      sug.innerHTML = '<div class="sug-item"><span style="color:#999">未找到，试试城市、景点或美食名</span></div>';
     } else {
-      sug.innerHTML = matches.map(function(c) {
-        return '<div class="sug-item" data-city="' + c + '"><span class="name">' + c + '</span><span class="hint">' + DB[c].a.length + '景点·' + DB[c].f.length + '美食</span></div>';
+      sug.innerHTML = results.slice(0, 30).map(function(r) {
+        var hint;
+        if (r.type === 'city') hint = DB[r.city].a.length + '景点·' + DB[r.city].f.length + '美食';
+        else if (r.type === 'scenic') hint = '📍景点·' + r.label;
+        else hint = '🍜美食·' + r.label;
+        return '<div class="sug-item" data-city="' + r.city + '"><span class="name">' + r.city + '</span><span class="hint">' + hint + '</span></div>';
       }).join('');
     }
     sug.classList.add('show');
