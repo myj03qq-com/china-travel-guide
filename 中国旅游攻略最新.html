@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- saved from url=(0087)file:///C:/Users/KF/Desktop/%E4%B8%AD%E5%9B%BD%E6%97%85%E6%B8%B8%E6%94%BB%E7%95%A5.html -->
-<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<html lang="zh-CN"><head><meta charset="utf-8">
 
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>中国旅游攻略</title>
@@ -45469,13 +45469,26 @@ var POPULAR = ["北京","上海","广州","成都","重庆","西安","杭州","�
     var appUrl = isDY
       ? 'snssdk1128://search?keyword=' + encodeURIComponent(keyword)
       : 'xhsdiscover://search/result?keyword=' + encodeURIComponent(keyword);
-    var start = Date.now();
-    window.location.href = appUrl;
+    var appOpened = false;
+    function markOpened() {
+      if (document.hidden || document.visibilityState === 'hidden') appOpened = true;
+    }
+    document.addEventListener('visibilitychange', markOpened);
+    document.addEventListener('pagehide', markOpened);
+
+    var iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    iframe.src = appUrl;
+    document.body.appendChild(iframe);
+
     setTimeout(function() {
-      if (Date.now() - start < 1500) {
+      document.removeEventListener('visibilitychange', markOpened);
+      document.removeEventListener('pagehide', markOpened);
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      if (!appOpened) {
         window.location.href = href;
       }
-    }, 800);
+    }, 1500);
   });
 
   // Weather & route query handlers
